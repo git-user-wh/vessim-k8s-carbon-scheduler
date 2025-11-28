@@ -1,0 +1,1 @@
+kubectl port-forward -n dev svc/prometheus-stack-kube-prom-prometheus 9090:9090

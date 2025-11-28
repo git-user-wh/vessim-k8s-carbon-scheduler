@@ -1,0 +1,31 @@
+image:
+  repository: quay.io/sustainable_computing_io/kepler
+  tag: "v0.11.1"
+  pullPolicy: IfNotPresent
+
+resources:
+  limits:
+    cpu: 100m
+    memory: 400Mi
+  requests:
+    cpu: 100m
+    memory: 200Mi
+
+tolerations:
+  - operator: Exists
+
+nodeSelector:
+  kubernetes.io/os: linux
+
+# Enable ServiceMonitor for Prometheus
+serviceMonitor:
+  enabled: true
+  interval: 30s
+  scrapeTimeout: 10s     # optional but recommended
+  labels:
+    release: kepler-prom  # MUST match your Prometheus release name
+
+dev:
+  fake-cpu-meter:
+    enabled: true
+    zones: []

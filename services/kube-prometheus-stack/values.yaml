@@ -1,0 +1,34 @@
+# Keep operator + prometheus
+prometheusOperator:
+  enabled: true
+
+prometheus:
+  enabled: true
+  prometheusSpec:
+    # Let Prometheus select ServiceMonitors with this label
+    serviceMonitorSelector:
+      matchLabels:
+        release: kepler-prom   # <-- use same label in Kepler's serviceMonitor.labels
+    # basic retention for dev
+    retention: 3d
+    resources:
+      requests:
+        cpu: 100m
+        memory: 256Mi
+
+# Turn off stuff you don't need now
+grafana:
+  enabled: false
+
+alertmanager:
+  enabled: false
+
+kubeStateMetrics:
+  enabled: false
+
+nodeExporter:
+  enabled: false
+
+# Optional: disable big default rule set to keep it quiet
+defaultRules:
+  create: false
