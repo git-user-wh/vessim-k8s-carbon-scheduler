@@ -1,0 +1,37 @@
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: vessim-run-poc
+  namespace: vessim
+spec:
+  backoffLimit: 0
+  template:
+    metadata:
+      labels:
+        app: vessim-sim
+    spec:
+      restartPolicy: Never
+      containers:
+        - name: runner
+          image: vessim:runner
+          args:
+            - "--config"
+            - "/config/config.yaml"
+            - "--output"
+            - "/out"
+          volumeMounts:
+            - name: config
+              mountPath: /config
+              readOnly: true
+            - name: out
+              mountPath: /out
+      volumes:
+        - name: config
+          configMap:
+            name: vessim-run-config
+            items:
+              - key: config.yaml
+                path: config.yaml
+        - name: out
+          emptyDir: {}
+
