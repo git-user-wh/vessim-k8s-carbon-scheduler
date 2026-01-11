@@ -1,0 +1,29 @@
+apiVersion: batch.volcano.sh/v1alpha1
+kind: Job
+metadata:
+  name: cpu-job-1
+  namespace: dev
+spec:
+  queue: test
+  minAvailable: 1
+  tasks:
+  - name: task
+    replicas: 1
+    template:
+      spec:
+        restartPolicy: Never
+        containers:
+        - name: worker
+          image: busybox:1.36
+          command: ["sh","-c"]
+          args:
+          - |
+            echo start;
+            i=0;
+            while [ $i -lt 120 ]; do :; i=$((i+1)); done;
+            echo done;
+          resources:
+            requests:
+              cpu: "500m"
+            limits:
+              cpu: "1"

@@ -5,30 +5,40 @@ prometheusOperator:
 prometheus:
   enabled: true
   prometheusSpec:
-    # Let Prometheus select ServiceMonitors with this label
-    serviceMonitorSelector:
-      matchLabels:
-        release: kepler-prom   # <-- use same label in Kepler's serviceMonitor.labels
-    # basic retention for dev
+    #serviceMonitorSelector:
+    #  matchLabels:
+    #    release: kepler-prom
     retention: 3d
     resources:
       requests:
         cpu: 100m
         memory: 256Mi
 
-# Turn off stuff you don't need now
+# turn ON grafana so you get dashboards
 grafana:
-  enabled: false
+  enabled: true
+  # optional but useful: auto-load dashboards from configmaps (usually default anyway)
+  sidecar:
+    dashboards:
+      enabled: true
+    datasources:
+      enabled: true
 
+# turn ON the metric sources used by the default dashboards
+kubeStateMetrics:
+  enabled: true
+
+nodeExporter:
+  enabled: true
+
+prometheus-node-exporter:
+  hostRootFsMount:
+    enabled: false
+    
+# alertmanager can stay off for now
 alertmanager:
   enabled: false
 
-kubeStateMetrics:
-  enabled: false
-
-nodeExporter:
-  enabled: false
-
-# Optional: disable big default rule set to keep it quiet
+# default dashboards/rules:
 defaultRules:
-  create: false
+  create: false   # rules/alerts off is fine

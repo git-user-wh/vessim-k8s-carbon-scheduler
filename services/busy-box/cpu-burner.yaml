@@ -1,0 +1,40 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: cpu-test
+  namespace: dev
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app: cpu-test
+  template:
+    metadata:
+      labels:
+        app: cpu-test
+    spec:
+      containers:
+      - name: cpu-burner
+        image: busybox:1.36
+        env:
+        - name: MAX_SECONDS
+          value: "300"   # leer oder weglassen = unendlich
+        command: ["sh","-c"]
+        args:
+        - |
+          echo start;
+          start=$(date +%s);
+          while true; do
+            :;
+            if [ -n "$MAX_SECONDS" ]; then
+              now=$(date +%s);
+              if [ $((now-start)) -ge "$MAX_SECONDS" ]; then
+                echo done; exit 0;
+              fi
+            fi
+          done
+        resources:
+          requests:
+            cpu: "500m"
+          limits:
+            cpu: "1"
