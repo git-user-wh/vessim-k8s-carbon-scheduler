@@ -1,0 +1,52 @@
+apiVersion: batch/v1
+kind: Job
+metadata:
+  # We use generateName so each submitted job gets a unique name.
+  # Your submitter can keep this as-is or replace it with a fixed "name".
+  generateName: vessim-
+  namespace: experiments
+  labels:
+    app: vessim-sim
+spec:
+  backoffLimit: 0
+  ttlSecondsAfterFinished: 3600
+  template:
+    metadata:
+      labels:
+        app: vessim-sim
+    spec:
+      restartPolicy: Never
+      priorityClassName: vessim-low
+
+      containers:
+        - name: sim
+          # For kind, this image must exist on the kind nodes
+          # (via `kind load docker-image vessim-sim:dev --name <cluster>`).
+          image: vessim-sim:dev
+          imagePullPolicy: IfNotPresent
+
+          # Your Dockerfile ENTRYPOINT is: ["python", "/app/simulation.py"]
+          # so we only need to pass Hydra overrides here.
+          args: []
+
+          # Optional but recommended once you care about scheduling behavior:
+          resources:
+            requests:
+              cpu: "1"
+              memory: "1Gi"
+            limits:
+              cpu: "1"
+              memory: "1Gi"
+
+      # Outputs: for now we do NOT persist to your project directory.
+      # If you want an in-pod scratch output dir, you can uncomment below.
+      #
+      # volumes:
+      #   - name: outputs
+      #     emptyDir: {}
+      # containers:
+      #   - name: sim
+      #     volumeMounts:
+      #       - name: outputs
+      #         mountPath: /outputs
+

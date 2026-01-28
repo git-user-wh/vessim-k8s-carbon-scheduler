@@ -1,0 +1,4 @@
+- load_w=-1500.0
+- solar_w=500.0
+- battery.capacity_wh=5000
+- duration_seconds=600
