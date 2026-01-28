@@ -1,0 +1,22 @@
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: vessim-single-run
+  namespace: experiments
+spec:
+  backoffLimit: 0
+  ttlSecondsAfterFinished: 3600
+  template:
+    spec:
+      restartPolicy: Never
+      priorityClassName: vessim-low
+      containers:
+        - name: sim
+          image: vessim-sim:dev   # for kind after kind load docker-image
+          # image: ghcr.io/<org>/vessim-sim:dev  # for remote cluster
+          imagePullPolicy: IfNotPresent
+          args:
+            - "duration_seconds=120"
+            - "load_w=-1700.0"
+            - "battery.capacity_wh=8000"
+

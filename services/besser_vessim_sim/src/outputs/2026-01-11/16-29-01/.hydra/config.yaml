@@ -1,0 +1,9 @@
+sim_start: '2022-01-01 00:00:00'
+step_size: 60
+duration_seconds: 600
+load_w: -2000.0
+solar_w: 500.0
+battery:
+  capacity_wh: 10000
+  initial_soc: 0.5
+  min_soc: 0.2
