@@ -1,3 +1,3 @@
-kubectl apply -f cpu-burner.ya
+kubectl apply -f cpu-burner.yaml
 
 kubectl -n dev delete deployment/cpu-test
