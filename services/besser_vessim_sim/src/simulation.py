@@ -1,8 +1,11 @@
-import vessim as vs
+import os
 import time
-import hydra
-from omegaconf import DictConfig, OmegaConf
 from pathlib import Path
+
+import hydra
+import vessim as vs
+from hydra.utils import get_original_cwd
+from omegaconf import DictConfig, OmegaConf
 
 
 @hydra.main(config_path="conf", config_name="default_config", version_base=None)
@@ -13,46 +16,45 @@ def main(cfg: DictConfig) -> None:
 
 
 def sim(cstart, cstep, cdur, cload, csolar, cbat_cap, cbat_init, cbat_soc):
-    # (1) Environment
+    run_id = os.environ.get("VESSIM_RUN_ID") or "run-unknown"
+    out_dir = Path(get_original_cwd()) / "outputs" / "vessim" / run_id
+    out_dir.mkdir(parents=True, exist_ok=True)
+
     env = vs.Environment(
         sim_start=cstart,
         step_size=cstep,  # seconds
     )
 
-    # (3) Actor: constant load (negative = consumption)
     load = vs.Actor(
         name="load",
         signal=vs.StaticSignal(cload),  # W
     )
 
-    # (4) Actor: constant solar production (positive = generation)
     solar = vs.Actor(
         name="solar",
         signal=vs.StaticSignal(csolar),  # W
     )
 
-    # (5) Battery / storage
     battery = vs.SimpleBattery(
         capacity=cbat_cap,      # Wh
         initial_soc=cbat_init,
         min_soc=cbat_soc,
     )
 
-    # (2) Microgrid (created/registered with the environment)
     microgrid = env.add_microgrid(
         name="microgrid-1",
         actors=[load, solar],
         storage=battery,
-        grid_signals={},   # keep empty for simplest case
+        grid_signals={},
     )
+    monitor = vs.Monitor(microgrids=[microgrid],
+                         outfile=str(out_dir / "results.csv"))
+    env.add_controller(monitor)
     time.sleep(30)
 
-    # Run for 10 minutes
     env.run(until=cdur)
 
-    # Optional: depending on Vessim version, you may have a way to inspect state here.
-    # For example, some versions expose microgrid state via env or microgrid attributes.
-    print("Simulation finished:", microgrid.name)
+    print("Simulation ist fertig:", microgrid.name)
 
 
 if __name__ == "__main__":

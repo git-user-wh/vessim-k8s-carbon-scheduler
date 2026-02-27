@@ -1,0 +1,25 @@
+apiVersion: batch.volcano.sh/v1alpha1
+kind: Job
+metadata:
+  name: vessim-single-run
+  namespace: experiments
+spec:
+  schedulerName: volcano
+  queue: YOUR_QUEUE_NAME     # <-- set to the Queue metadata.name you created
+  minAvailable: 1
+
+  tasks:
+    - name: sim
+      replicas: 1
+      template:
+        spec:
+          restartPolicy: Never
+          containers:
+            - name: sim
+              image: vessim-sim:dev
+              # image: ghcr.io/<org>/vessim-sim:dev
+              imagePullPolicy: IfNotPresent
+              args:
+                - "duration_seconds=120"
+                - "load_w=-1700.0"
+                - "battery.capacity_wh=8000"
