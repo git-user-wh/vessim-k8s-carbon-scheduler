@@ -1,0 +1,12 @@
+cat <<'YAML' | kubectl apply -f -
+apiVersion: scheduling.volcano.sh/v1beta1
+kind: Queue
+metadata:
+  name: vessim-queue
+spec:
+  weight: 1
+  reclaimable: true
+  capability:
+    cpu: "8"
+    memory: "16Gi"
+YAML
