@@ -1,0 +1,33 @@
+apiVersion: batch.volcano.sh/v1alpha1
+kind: Job
+metadata:
+  generateName: vessim-
+  namespace: experiments
+  labels:
+    app: vessim-sim
+spec:
+  schedulerName: volcano
+  queue: YOUR_QUEUE_NAME            # <-- set this to the Queue metadata.name you created
+  minAvailable: 1
+
+  tasks:
+    - name: sim
+      replicas: 1
+      template:
+        metadata:
+          labels:
+            app: vessim-sim
+        spec:
+          restartPolicy: Never
+          containers:
+            - name: sim
+              image: vessim-sim:dev
+              imagePullPolicy: IfNotPresent
+              args: []
+              resources:
+                requests:
+                  cpu: "1"
+                  memory: "1Gi"
+                limits:
+                  cpu: "1"
+                  memory: "1Gi"
