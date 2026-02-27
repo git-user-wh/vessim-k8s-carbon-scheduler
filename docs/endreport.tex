@@ -1,0 +1,233 @@
+\begin{abstract}
+% Briefly introduce co-simulation and Vessim
+% Explain that simulations can model long timeframes while executing quickly
+% State the problem: integrating simulations into real Kubernetes platforms
+% Present contribution:
+% - Platform to run Vessim simulations on Kubernetes
+% - Integration of results into an ephemeral job scheduler
+% - Architectural focus rather than optimization evaluation
+% Conclude with 1–2 sentences about impact and future evaluation potential
+\end{abstract}
+
+\section{Introduction}
+
+% Motivation:
+% - Growth of datacenters
+% - Cost of hardware and energy consumption
+% - Environmental impact (carbon emissions)
+% - Need for better hardware utilization
+
+% Introduce Vessim:
+% - Co-simulation testbed for carbon-aware systems
+% - Can simulate datacenters and power grids
+% - Enables evaluation of different configurations
+% - Chosen due to project constraints
+% - Mention alternative frameworks (e.g., OFFIS)
+
+% Industry context:
+% - Kubernetes as de-facto standard platform
+% - Platform teams manage infrastructure
+% - High adoption rate (CNCF report reference)
+
+% Problem statement:
+% - Underutilization during low-load periods
+% - No built-in "ephemeral job" scheduling strategy in Kubernetes
+% - Need to integrate simulation-based foresight into scheduling
+
+% Contribution:
+% - Kubernetes-native simulation execution platform
+% - Integration with Volcano queue
+% - Multi-layer scheduler architecture
+% - Architectural foundation for future carbon-aware optimization
+
+% Scope clarification:
+% - Focus on system architecture
+% - No full evaluation of optimization efficiency
+% - No validation of digital twin accuracy
+% - No quantitative carbon reduction results
+
+\section{Background}
+
+\subsection{Kubernetes Architecture}
+
+% Brief explanation of:
+% - Nodes, Pods, Deployments
+% - Scheduler
+% - Horizontal Pod Autoscaler
+% - Resource requests and limits
+% - Control plane vs worker nodes
+
+\subsection{Long-Running Workloads}
+
+% Explain:
+% - Typical microservice deployments
+% - Autoscaling behavior
+% - Resource allocation based on peak demand
+% - Underutilization during off-peak hours
+
+\subsection{Ephemeral Workloads}
+
+% Define ephemeral jobs:
+% - AI training
+% - CI/CD pipelines
+% - Integration tests
+% - Batch processing
+% - Time-insensitive workloads
+
+% Explain problem:
+% - Kubernetes does not provide built-in capacity filling
+% - No “free capacity aware” scheduling by default
+
+\subsection{Volcano Scheduler}
+
+% Introduce Volcano:
+% - Batch scheduler for Kubernetes
+% - Queue-based scheduling
+% - Supports resource quotas and priorities
+% - Suitable for ephemeral job orchestration
+
+% Explain why Volcano was chosen
+
+\section{Related Work}
+
+% Carbon-aware scheduling approaches
+% - Solutions integrating carbon intensity APIs
+% - Research on carbon-aware Kubernetes schedulers
+
+% Co-simulation and Kubernetes
+% - SimKube (event replay)
+% - K8sSim (discrete-event simulation)
+% - KWOK (fake nodes / fake pods)
+
+% Serverless and Knative approaches
+% - Knative eventing
+% - Scale-to-zero workloads
+% - Limitations regarding queue control
+
+% Volcano as batch scheduler
+% - Existing HPC integration use cases
+
+% Statement:
+% - No established all-in-one solution
+% - Gap between simulation results and real scheduler control
+
+\section{System Architecture}
+
+% High-level overview diagram (recommended)
+
+\subsection{Simulation Types}
+
+% Two simulation categories:
+
+% 1) Long-running SiL simulations
+% - Use live metrics from Prometheus
+% - Producers like Kepler
+% - Run as standard Kubernetes deployments
+% - Results stored in results database
+
+% 2) Ephemeral short-running simulation jobs
+% - Parameter sweeps via Hydra
+% - Executed as Volcano batch jobs
+% - Results stored in results database
+
+\subsection{Core Components}
+
+% CLI client:
+% - Starts simulations
+% - Selects simulation type
+% - Configures parameter sweeps
+
+% Results database:
+% - MySQL used
+% - Prometheus unsuitable for structured results
+% - Abstracted for future DB replacement
+
+% Volcano Queue:
+% - Holds ephemeral workloads
+% - Examples:
+%   - AI training
+%   - CI/CD builds
+%   - Integration tests
+%   - Time-insensitive workloads
+
+% Self-scaling test applications
+% - Simulated user-facing workloads
+
+\subsection{Scheduler Design}
+
+% Three-layer architecture:
+
+% Layer 1: Queue Patch Wrapper
+% - Communicates with Kubernetes API
+% - Adjusts Volcano queue capacity
+% - Implemented in Python
+% - Future: Go-based scheduler plugin
+
+% Layer 2: Evaluator
+% - Contains formulas
+% - Translates Vessim simulation results into capacity adjustments
+% - Written in Python for easy rule experimentation
+
+% Layer 3: Database Abstraction
+% - Simple interface
+% - Enables DB replacement
+% - Decouples evaluator from storage backend
+
+% Explain interaction flow:
+% Simulation -> Results DB -> Evaluator -> Queue Patch -> Volcano
+
+\section{Implementation Details}
+
+% Kubernetes deployment setup
+% - Containerization
+% - RBAC configuration
+% - Volcano integration
+
+% Data flow:
+% - Metrics ingestion
+% - Simulation execution
+% - Result persistence
+% - Scheduler update cycle
+
+% Discussion of design decisions:
+% - Why Python for evaluator
+% - Why MySQL
+% - Why Volcano
+% - Why separation into layers
+
+\section{Limitations}
+
+% No quantitative performance evaluation
+% No carbon reduction measurements
+% No validation of digital twin accuracy
+% No benchmarking against native Kubernetes scheduler
+% Early-stage architectural prototype
+
+\section{Future Work}
+
+% Implement carbon-aware optimization rules
+% Compare different scheduling strategies
+% Integrate carbon intensity APIs
+% Replace Python wrapper with Go scheduler plugin
+% Evaluate economic and ecological impact
+% Study efficiency of digital twin-based foresight scheduling
+
+\section{Conclusion}
+
+% Restate problem:
+% - Underutilized Kubernetes clusters
+% - Need for simulation-driven scheduling
+
+% Summary of contribution:
+% - Kubernetes-native Vessim integration
+% - Ephemeral job orchestration via Volcano
+% - Modular multi-layer scheduler architecture
+
+% Emphasize:
+% - System now enables experimentation
+% - Provides foundation to evaluate carbon-aware scheduling
+% - Bridges simulation and real cluster control
+
+% Final statement:
+% Architectural groundwork enables future research 
+% on efficient and carbon-aware datacenter operation
