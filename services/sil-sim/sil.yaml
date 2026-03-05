@@ -1,0 +1,51 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: vessim-sim
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: vessim-sim
+  template:
+    metadata:
+      labels:
+        app: vessim-sim
+    spec:
+      containers:
+        - name: vessim-sim
+          image: vessim-sim:latest
+          imagePullPolicy: Never
+          ports:
+            - containerPort: 8700
+          env:
+            - name: KEPLER_PROMETHEUS_URL
+              value: "http://prometheus-server.monitoring.svc.cluster.local:80"
+            - name: KEPLER_QUERY
+              value: "sum(rate(kepler_node_platform_joules_total[30s]))"
+            - name: KEPLER_FALLBACK_WATTS
+              value: "1000"
+            - name: MYSQL_HOST
+              value: "mysql"
+            - name: MYSQL_DB
+              value: "metrics"
+            - name: MYSQL_USER
+              value: "root"
+            - name: MYSQL_PASS
+              value: "vessim"
+            # "step" = write from controller step method | "thread" = background polling thread
+            - name: STORAGE_MODE
+              value: "step"
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: vessim-sim
+spec:
+  type: NodePort
+  selector:
+    app: vessim-sim
+  ports:
+    - port: 8700
+      targetPort: 8700
+      nodePort: 30700
