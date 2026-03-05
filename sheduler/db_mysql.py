@@ -42,13 +42,13 @@ def get_nearest_soc_row(
     table: str,
     timestamp_iso: str,
     time_col: str = "time",
-    soc_col: str = "storage_soc",
+    soc_col: str = "storage_state.soc",
 ) -> Optional[Tuple[str, float]]:
     """
-    schema laut deinem writer:
+    erwartetes schema:
 
-    time DATETIME PRIMARY KEY
-    storage_soc DOUBLE
+    time DATETIME
+    storage_state.soc DOUBLE
 
     return:
     (time_str, soc)
@@ -81,9 +81,9 @@ def get_nearest_soc_row(
         else:
             time_str = str(time_val)
 
-        soc_f = float(soc_val) if soc_val is not None else None
+        soc = float(soc_val) if soc_val is not None else None
 
-        return (time_str, soc_f)
+        return (time_str, soc)
 
     finally:
         try:
