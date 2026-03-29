@@ -14,7 +14,7 @@ stringData:
   MYSQL_PORT: "3306"
   MYSQL_USER: "root"
   MYSQL_PASSWORD: "strong-Password123"
-  MYSQL_DATABASE: "vessim"
+  MYSQL_DATABASE: "metrics"
 ---
 apiVersion: v1
 kind: ServiceAccount
@@ -62,31 +62,34 @@ spec:
       serviceAccountName: queuepatcher-sa
       containers:
         - name: queuepatcher
-          image: queuepatcher:0.1
+          image: queuepatcher:0.2
           imagePullPolicy: IfNotPresent
+          env:
+            - name: PYTHONUNBUFFERED
+              value: "1"
           envFrom:
             - secretRef:
                 name: vessim-mysql
           args:
             - "--table"
-            - "vessim_results"
+            - "vessim_single_run_287nq_sim_0"
             - "--queue"
             - "test"
             - "--max-cpu"
             - "8"
             - "--start"
-            - "2025-12-01 16:20:10.945210"
+            - "2022-01-01 00:00:00"
             - "--end"
-            - "2025-12-01 17:20:00.945210"
+            - "2022-01-01 00:09:00"
             - "--step-seconds"
-            - "10"
+            - "60"
             # optional:
             # - "--no-sleep"
             # falls du andere spaltennamen hast:
-            # - "--time-col"
-            # - "time_epoch"
-            # - "--soc-col"
-            # - "storage_state_soc"
+            - "--time-col"
+            - "time"
+            - "--soc-col"
+            - "storage_state.soc"
           resources:
             requests:
               cpu: "50m"

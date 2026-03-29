@@ -81,7 +81,7 @@ def main():
             if not row:
                 scale, info = 1.0, {"reason": "no_data", "request_time": ts}
             else:
-                nearest_time, nearest_epoch, soc = row
+                nearest_time, soc = row
                 scale, info = evaluate_queue_scale_from_soc(ts, nearest_time, soc)
 
         cpu = int(math.floor(args.max_cpu * scale))

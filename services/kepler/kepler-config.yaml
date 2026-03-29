@@ -47,7 +47,7 @@ metadata:
   annotations:
     meta.helm.sh/release-name: kepler
     meta.helm.sh/release-namespace: dev
-  creationTimestamp: "2025-11-28T19:24:25Z"
+  creationTimestamp: "2026-03-23T15:18:13Z"
   labels:
     app.kubernetes.io/instance: kepler
     app.kubernetes.io/managed-by: Helm
@@ -57,5 +57,5 @@ metadata:
     helm.sh/chart: kepler-0.11.1
   name: kepler
   namespace: dev
-  resourceVersion: "29081"
-  uid: bbaa11dd-4efa-4646-a16d-9369c6410e2b
+  resourceVersion: "280298"
+  uid: 114b5b3d-eac8-49f8-a300-e8c0544d065f

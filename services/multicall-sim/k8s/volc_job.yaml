@@ -17,6 +17,13 @@ spec:
           containers:
             - name: sim
               image: vessim-sim:dev
+              env:
+                - name: MYSQL_HOST
+                  value: "mysql.dev.svc.cluster.local" # <- WICHTIG: .dev. 
+                - name: MYSQL_DATABASE
+                  value: "metrics"
+                - name: MYSQL_PASSWORD
+                  value: "strong-Password123"
               # image: ghcr.io/<org>/vessim-sim:dev
               imagePullPolicy: IfNotPresent
               args:
