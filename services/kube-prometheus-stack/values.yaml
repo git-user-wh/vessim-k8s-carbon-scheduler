@@ -5,14 +5,10 @@ prometheusOperator:
 prometheus:
   enabled: true
   prometheusSpec:
-    #serviceMonitorSelector:
-    #  matchLabels:
-    #    release: kepler-prom
+    # Ein leerer Selector {} bedeutet: Suche alle ServiceMonitore im Cluster
+    serviceMonitorSelector: {} 
+    serviceMonitorNamespaceSelector: {} # Sucht in allen Namespaces
     retention: 3d
-    resources:
-      requests:
-        cpu: 100m
-        memory: 256Mi
 
 # turn ON grafana so you get dashboards
 grafana:

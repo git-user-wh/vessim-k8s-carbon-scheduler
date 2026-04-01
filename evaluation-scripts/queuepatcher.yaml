@@ -1,0 +1,101 @@
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: carbon-scheduler
+---
+apiVersion: v1
+kind: Secret
+metadata:
+  name: vessim-mysql
+  namespace: carbon-scheduler
+type: Opaque
+stringData:
+  MYSQL_HOST: "mysql.dev.svc.cluster.local"
+  MYSQL_PORT: "3306"
+  MYSQL_USER: "root"
+  MYSQL_PASSWORD: "strong-Password123"
+  MYSQL_DATABASE: "metrics"
+---
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: queuepatcher-sa
+  namespace: carbon-scheduler
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRole
+metadata:
+  name: queuepatcher-role
+rules:
+  - apiGroups: ["scheduling.volcano.sh"]
+    resources: ["queues"]
+    verbs: ["get", "list", "watch", "patch"]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRoleBinding
+metadata:
+  name: queuepatcher-binding
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: ClusterRole
+  name: queuepatcher-role
+subjects:
+  - kind: ServiceAccount
+    name: queuepatcher-sa
+    namespace: carbon-scheduler
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: queuepatcher
+  namespace: carbon-scheduler
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: queuepatcher
+  template:
+    metadata:
+      labels:
+        app: queuepatcher
+    spec:
+      serviceAccountName: queuepatcher-sa
+      containers:
+        - name: queuepatcher
+          image: queuepatcher:1.2-eval
+          imagePullPolicy: IfNotPresent
+          env:
+            - name: PYTHONUNBUFFERED
+              value: "1"
+          envFrom:
+            - secretRef:
+                name: vessim-mysql
+          args:
+            - "--table"
+            - "vessim_evaluation_run_01"
+            - "--queue"
+            - "test"
+            - "--max-cpu"
+            - "8"
+            - "--start"
+            - "2023-06-08 00:00:00"
+            - "--end"
+            - "2023-06-08 02:00:00"
+            - "--step-seconds"
+            - "60"
+            # optional:
+            # - "--no-sleep"
+            # falls du andere spaltennamen hast:
+            - "--time-col"
+            - "time"
+            - "--soc-col"
+            - "storage_state.soc"
+            - "--carbon-col"              # NEU: Die Spalte für das Carbon-Signal
+            - "actor_states.grid_carbon.p"
+          resources:
+            requests:
+              cpu: "50m"
+              memory: "64Mi"
+            limits:
+              cpu: "200m"
+              memory: "256Mi"

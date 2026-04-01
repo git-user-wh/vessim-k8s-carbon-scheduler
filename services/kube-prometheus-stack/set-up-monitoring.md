@@ -18,3 +18,5 @@ kubectl --namespace dev get secret prometheus-stack-grafana \
 
 
 kubectl -n dev port-forward svc/prometheus-stack-grafana 3000:80
+
+kubectl get secret --namespace dev prometheus-stack-grafana -o jsonpath="{.data.admin-password}" | base64 --decode ; echo

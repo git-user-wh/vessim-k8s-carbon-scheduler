@@ -36,6 +36,51 @@ def connect(cfg: MySQLConfig):
         database=cfg.database,
     )
 
+def get_nearest_metrics_row(
+    cfg: MySQLConfig,
+    table: str,
+    timestamp_iso: str,
+    time_col: str = "time",
+    soc_col: str = "storage_state.soc",
+    carbon_col: str = "actor_states.grid_carbon.p", # NEUE SPALTE
+) -> Optional[Tuple[str, float, float]]:
+    target = datetime.fromisoformat(timestamp_iso)
+    con = connect(cfg)
+
+    try:
+        cur = con.cursor()
+        # Query um die Carbon-Spalte erweitert
+        q = f"""
+            SELECT `{time_col}`, `{soc_col}`, `{carbon_col}`
+            FROM `{table}`
+            ORDER BY ABS(TIMESTAMPDIFF(SECOND, `{time_col}`, %s))
+            LIMIT 1
+        """
+
+        cur.execute(q, (target,))
+        row = cur.fetchone()
+
+        if not row:
+            return None
+
+        time_val, soc_val, carbon_val = row
+
+        if isinstance(time_val, datetime):
+            time_str = time_val.isoformat(sep=" ")
+        else:
+            time_str = str(time_val)
+
+        soc = float(soc_val) if soc_val is not None else None
+        carbon = float(carbon_val) if carbon_val is not None else None
+
+        # Wir geben jetzt 3 Werte zurück!
+        return (time_str, soc, carbon)
+
+    finally:
+        try:
+            con.close()
+        except Exception:
+            pass
 
 def get_nearest_soc_row(
     cfg: MySQLConfig,

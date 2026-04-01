@@ -4,10 +4,12 @@ import json
 import math
 import subprocess
 import time
+import csv
+import sys
 from datetime import datetime, timedelta
 
-from db_mysql import get_mysql_config_from_env, get_nearest_soc_row
-from evaluator import evaluate_queue_scale_from_soc
+from db_mysql import get_mysql_config_from_env, get_nearest_soc_row, get_nearest_metrics_row
+from evaluator import evaluate_queue_scale_from_soc, evaluate_queue_scale_from_metrics, evaluate_queue_scale_from_carbon
 
 
 def parse_iso(ts: str) -> datetime:
@@ -45,10 +47,14 @@ def main():
     ap.add_argument("--end", default="2025-12-01 17:20:00.945210")
     ap.add_argument("--step-seconds", type=int, default=10)
     ap.add_argument("--no-sleep", action="store_true", help="replay so schnell wie möglich (kein echtes sleep)")
+    
+    # NEU: Argument für die Log-Datei
+    ap.add_argument("--logfile", default="scheduler_log.csv", help="Pfad zur Log-Datei")
 
     # wenn deine spalten anders heißen, kannst du die hier setzen
     ap.add_argument("--time-col", default="time_epoch")
-    ap.add_argument("--soc-col", default="storage_state_soc")
+    ap.add_argument("--soc-col", default="storage_state.soc")
+    ap.add_argument("--carbon-col", default="actor_states.grid_carbon.p") # Hinzugefügt, da es unten genutzt wird
 
     args = ap.parse_args()
 
@@ -60,52 +66,74 @@ def main():
 
     t = start
     last_cpu = None
+    
+    # NEU: CSV Log-Datei initialisieren
+    print(f"Schreibe Logs nach: {args.logfile}")
+    try:
+        with open(args.logfile, mode='w', newline='') as f:
+            writer = csv.writer(f)
+            writer.writerow(["real_time", "sim_time", "queue", "cpu_limit", "scale_factor", "carbon_intensity", "action"])
+    except IOError as e:
+        print(f"Konnte Logdatei nicht öffnen: {e}")
+        sys.exit(1)
 
     while t <= end:
         ts = dt_to_iso(t)
+        real_now = datetime.now().strftime("%Y-%m-%d %H:%M:%S") # Reale Zeit für Abgleich
 
         # db lookup (nearest timestamp)
         row = None
         try:
-            row = get_nearest_soc_row(
+            # Aufruf der neuen Funktion
+            row = get_nearest_metrics_row(
                 cfg=cfg,
                 table=args.table,
                 timestamp_iso=ts,
                 time_col=args.time_col,
                 soc_col=args.soc_col,
+                carbon_col=args.carbon_col,
             )
         except Exception as e:
-            # db kaputt -> fallback 1.0
-            scale, info = 1.0, {"reason": "db_error", "error": str(e), "request_time": ts}
+            scale, info = 1.0, {"reason": "db_error", "error": str(e)}
         else:
             if not row:
-                scale, info = 1.0, {"reason": "no_data", "request_time": ts}
+                scale, info = 1.0, {"reason": "no_data"}
             else:
-                nearest_time, soc = row
-                scale, info = evaluate_queue_scale_from_soc(ts, nearest_time, soc)
+                # Wir entpacken die 3 Werte, ignorieren den SOC (_) und nutzen carbon
+                nearest_time, _, carbon = row
+                scale, info = evaluate_queue_scale_from_carbon(ts, nearest_time, carbon)
 
         cpu = int(math.floor(args.max_cpu * scale))
-        if cpu < 0:
-            cpu = 0
-        if cpu > args.max_cpu:
-            cpu = args.max_cpu
+        if cpu < 0: cpu = 0
+        if cpu > args.max_cpu: cpu = args.max_cpu
 
-        # nur patchen wenn geändert
+        carbon_val = info.get('carbon_intensity', 'N/A')
+        action_taken = "NO_CHANGE"
+
+        # Print-Statements anpassen, um den CO2-Wert zu sehen
         if cpu != last_cpu:
             try:
                 run_kubectl_patch(args.queue, cpu, args.namespace)
-                print(
-                    f"[{ts}] patch queue={args.queue} cpu={cpu} "
-                    f"(scale={scale}) nearest={info.get('nearest_time')} soc%={info.get('soc_percent')}"
-                )
+                action_taken = "PATCHED"
+                msg = (f"[{real_now} | SIM: {ts}] PATCH queue={args.queue} cpu={cpu} "
+                       f"(scale={scale:.2f}) CO2={carbon_val} lbs/MWh")
+                print(msg)
                 last_cpu = cpu
             except subprocess.CalledProcessError as e:
-                print(f"[{ts}] kubectl patch failed: {e}\nstdout={e.stdout}\nstderr={e.stderr}")
+                action_taken = "ERROR"
+                print(f"[{real_now} | SIM: {ts}] kubectl patch failed: {e}")
         else:
-            print(
-                f"[{ts}] no change cpu={cpu} "
-                f"(scale={scale}) nearest={info.get('nearest_time')} soc%={info.get('soc_percent')}"
-            )
+            msg = (f"[{real_now} | SIM: {ts}] no change cpu={cpu} "
+                   f"(scale={scale:.2f}) CO2={carbon_val} lbs/MWh")
+            print(msg)
+            
+        # NEU: Daten an die CSV anhängen
+        try:
+            with open(args.logfile, mode='a', newline='') as f:
+                writer = csv.writer(f)
+                writer.writerow([real_now, ts, args.queue, cpu, f"{scale:.2f}", carbon_val, action_taken])
+        except IOError as e:
+            print(f"Fehler beim Schreiben in Logdatei: {e}")
 
         if not args.no_sleep:
             time.sleep(args.step_seconds)
